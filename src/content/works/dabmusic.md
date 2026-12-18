@@ -1,5 +1,5 @@
 ---
-title: DabMusic
+title: DabMusic (Web)
 order: 1
 year: 2025
 start: 2025-10
