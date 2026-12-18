@@ -40,7 +40,7 @@ export const platforms: Platform[] = [
 ];
 
 export const ownPlayer = {
-  label: "DabMusic",
+  label: "DabMusic (Web)",
   href: "https://music.dabaz.me",
   note: {
     en: "Unreleased tracks and new releases, in a player I built.",
