@@ -143,6 +143,9 @@ const { class: className, lang, type = "body" } = Astro.props;
     border: var(--dab-border-width) solid var(--dab-color-border);
     border-radius: var(--dab-radius-xs);
     background-color: var(--dab-color-surface-secondary);
+    /* A path or a token has no spaces to break at; let it wrap inside the
+       measure instead of widening the page on a phone. */
+    overflow-wrap: anywhere;
   }
 
   .prose :global(img) {

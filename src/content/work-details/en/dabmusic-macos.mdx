@@ -1,0 +1,59 @@
+---
+locale: en
+---
+
+import WorkDetails from "../../../components/work/WorkDetails.astro";
+
+## Details
+
+<WorkDetails
+  rows={[
+    { label: "Role", value: "Sole Designer and Developer." },
+    {
+      label: "Focus",
+      value:
+        "UI Design, Interaction Design, Technology Selection, Prototyping, Protocol Work.",
+    },
+  ]}
+/>
+
+## Overview
+
+DabMusic (macOS) is an unofficial NetEase Cloud Music client for the Mac, written in SwiftUI. With a NetEase account it shows daily recommendations, playlists, charts and search, opens album and artist pages, and plays them through one queue with a mini player, word-timed lyrics, translations and MP3 downloads. The same Xcode project also carries an iPhone and iPad shell.
+
+It will not be on the App Store. A third-party music client has no lasting place in this ecosystem, so this one is a personal build: the source, Xcode, and my own machines. That belongs in the first paragraph because it frames everything else — the app is judged by whether I reach for it instead of the official client, not by a release date.
+
+## Outcome
+
+- A native Mac app that behaves like one: sidebar and library, a mini player bar, a player surface raised from the artwork, a resizable lyrics column, and Now Playing with working media keys.
+- Sign-in through the official page in a web view, with the session cookie kept in the system store so it survives relaunches and unlocks VIP playback.
+- Discover, search, playlist, album and artist pages; search suggests while typing, remembers eight recent queries, and turns its idle state into a shelf of hot keywords.
+- Playback that survives a relaunch: queue, position, shuffle and repeat are written every five seconds and restored paused.
+- Lyrics that sweep word by word where YRC timing exists, fall back to LRC line by line otherwise, and carry translation, auto-scroll and tap-to-seek.
+- Downloads to `~/Music/DabMusic/<artist>/<album>/<title>.mp3`; the album action queues the whole record, and a downloaded track plays from disk.
+
+## Solution
+
+There is no backend: the app talks to the service directly from Swift. Data calls use `eapi`, an AES-128-ECB envelope over a path-payload-md5 string. `weapi` — double AES-128-CBC plus textbook RSA on a random 16-character secret — is implemented and verified byte for byte against a reference for the endpoints that reject `eapi`. NetEase hands out CDN links over `http`, so image and audio URLs are upgraded to `https` before they leave the client.
+
+Sign-in runs on the official page in a `WKWebView`. The QR endpoints reach state `803` without setting a session cookie, so the app copies `MUSIC_U` out of WebKit's store into `HTTPCookieStorage`; that is what keeps the session across launches.
+
+Reliability is a series of small decisions. A `301` or `-462` signs out, clears cookies and reopens the login sheet instead of leaving a page broken. Metadata, artwork and lyrics have separate disk caches — 50 MB, 200 MB least-recently-used, and one month. The queue prefetches lyrics in play order, and three dead CDN links in a row skip the track. Playback state is one `playback.json` written every five seconds and on pause, so a relaunch restores the queue, track and position.
+
+On the Mac, `MPNowPlayingInfoCenter` and `MPRemoteCommandCenter` connect the app to Control Centre and the keyboard; the 52 pt unified toolbar lines up with the traffic lights; the lyrics column resizes without shrinking the page below its 772 pt minimum and expands the window with a short sweep only when it must. Holding the previous or next key scrubs at 3×, accelerating to 32× over five seconds, while a tap still steps one track.
+
+## Ideation
+
+The brief was personal. The music I listen to every day lives behind a client that does not feel like a Mac app, and I wanted the parts that make a Mac player worth opening: real menus, media keys, a lyrics pane, a download folder, liquid glass only where chrome belongs.
+
+The cheaper routes were unsatisfying. A web wrapper or an Electron shell would have arrived sooner and never felt native — no Now Playing, no proper lyrics, no queue as part of the window. A streaming service was never on the table: accounts, rights and royalties belong to the platforms.
+
+So the work became a native shell around the service's own protocol, with three rules in the code: everything visual comes from `Theme`; glass is for chrome only and content stays flat ink; nothing talks to `URLSession` outside the client layer. One Xcode project carries the Mac and the iPhone/iPad shell, because the queue, caches and player are shared and only the window differs.
+
+## Reflection
+
+The hard part is not the interface; it is that there is no stable contract. The protocol is unofficial, its encryption exists because the web and mobile clients need it, and one sign-in path simply does not return a cookie. Every workaround is a small bet that the service will not change.
+
+The Mac player is only half rebuilt. The full-window surface is a backdrop and a close key today; artwork, transport, scrubber, volume, AirPlay and a queue inside it come next. Shuffle still picks a random next track rather than shuffling the queue; gapless and crossfade are missing, and so is keyboard seek. Fifty-one tests cover cryptography, parsing, the queue and playback state, and CI builds and tests the Mac target and compiles iOS — none of which makes the app finished.
+
+Not submitting to the App Store is the honest shape of this project. An unofficial client for a domestic music service has nowhere to stand in the store, so I stopped treating shipping as the goal. It is built for my desk, straight from the Xcode project, and success is measured there: whether it becomes the window I open for music.
